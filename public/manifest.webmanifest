@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "Apontamento de Produção",
+  "short_name": "Produção",
+  "description": "Dashboard interativo de ordens de produção, apontamentos, eficiência por turno e carga de máquinas.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#0f172a",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

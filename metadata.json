@@ -1,0 +1,6 @@
+{
+  "name": "Apontamento de Produção",
+  "description": "Dashboard interativo e sistema de apontamento de produção, controle de ordens de produção (OPs), eficiência por turno e carga de máquinas.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

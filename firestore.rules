@@ -1,0 +1,390 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Global primitives ----
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null
+        && request.auth.token.email_verified == true;
+    }
+
+    function isOwnerPath(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isOptNumber(data, key, minVal) {
+      return !(key in data) || ((data[key] is int || data[key] is float) && data[key] >= minVal);
+    }
+
+    function isOptNullableInt(data, key) {
+      return !(key in data) || data[key] == null || (data[key] is int && data[key] >= 0);
+    }
+
+    function isReqString(data, key, minLen, maxLen) {
+      return (key in data)
+        && data[key] is string
+        && data[key].size() >= minLen
+        && data[key].size() <= maxLen;
+    }
+
+    function isReqNumber(data, key, minVal) {
+      return (key in data)
+        && (data[key] is int || data[key] is float)
+        && data[key] >= minVal;
+    }
+
+    // ---- Validation Blueprints ----
+    function isValidWorkspace(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'workStart', 'lunchStart', 'lunchEnd', 'workEnd',
+          'weekdaysOnly', 'lastImportedAt', 'serverCreatedAt', 'serverUpdatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'workStart', 'lunchStart', 'lunchEnd', 'workEnd',
+          'weekdaysOnly', 'lastImportedAt', 'serverCreatedAt', 'serverUpdatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && isReqString(data, 'workStart', 4, 5)
+        && isReqString(data, 'lunchStart', 4, 5)
+        && isReqString(data, 'lunchEnd', 4, 5)
+        && isReqString(data, 'workEnd', 4, 5)
+        && data.weekdaysOnly is bool
+        && isReqString(data, 'lastImportedAt', 0, 40)
+        && data.serverCreatedAt is timestamp
+        && data.serverUpdatedAt is timestamp;
+    }
+
+    function isValidOrder(data, userId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'op', 'salesOrder', 'salesOrderItem',
+          'customerPurchaseOrder', 'contact', 'salesperson', 'salesOrderStatus',
+          'client', 'productCode', 'product', 'quantity', 'unit', 'issueDate',
+          'priority', 'stage', 'machine', 'dueDate', 'status', 'notes',
+          'createdAt', 'updatedAt', 'completedAt', 'archivedFromStage',
+          'serverCreatedAt', 'serverUpdatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'op', 'salesOrder', 'salesOrderItem',
+          'customerPurchaseOrder', 'contact', 'salesperson', 'salesOrderStatus',
+          'client', 'productCode', 'product', 'quantity', 'unit', 'issueDate',
+          'unitPrice', 'totalValue',
+          'priority', 'stage', 'machine', 'dueDate', 'status', 'notes',
+          'createdAt', 'updatedAt', 'completedAt', 'archivedFromStage',
+          'serverCreatedAt', 'serverUpdatedAt'
+        ])
+        && data.id is int && data.id >= 1
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && isReqString(data, 'op', 1, 120)
+        && isReqString(data, 'salesOrder', 0, 120)
+        && isReqString(data, 'salesOrderItem', 0, 60)
+        && isReqString(data, 'customerPurchaseOrder', 0, 120)
+        && isReqString(data, 'contact', 0, 200)
+        && isReqString(data, 'salesperson', 0, 200)
+        && isReqString(data, 'salesOrderStatus', 0, 120)
+        && isReqString(data, 'client', 0, 300)
+        && isReqString(data, 'productCode', 0, 120)
+        && isReqString(data, 'product', 0, 500)
+        && isReqNumber(data, 'quantity', 0)
+        && isReqString(data, 'unit', 0, 40)
+        && isReqString(data, 'issueDate', 0, 20)
+        && isOptNumber(data, 'unitPrice', 0)
+        && isOptNumber(data, 'totalValue', 0)
+        && data.priority in ['Normal', 'Alta', 'Urgente']
+        && isReqString(data, 'stage', 1, 120)
+        && isReqString(data, 'machine', 0, 120)
+        && isReqString(data, 'dueDate', 0, 20)
+        && data.status in ['Em andamento', 'Finalizada']
+        && isReqString(data, 'notes', 0, 2000)
+        && isReqString(data, 'createdAt', 0, 40)
+        && isReqString(data, 'updatedAt', 0, 40)
+        && isReqString(data, 'completedAt', 0, 40)
+        && isReqString(data, 'archivedFromStage', 0, 120)
+        && data.serverCreatedAt is timestamp
+        && data.serverUpdatedAt is timestamp;
+    }
+
+    function isValidStopsList(stops) {
+      return stops is list
+        && stops.size() <= 20
+        && (stops.size() == 0 || (
+          stops[0] is map
+          && stops[0].keys().hasOnly(['id', 'reason', 'minutes', 'notes'])
+          && stops[0].id is string && stops[0].id.size() <= 128
+          && stops[0].reason is string && stops[0].reason.size() <= 200
+          && (stops[0].minutes is int || stops[0].minutes is float)
+          && stops[0].minutes >= 0
+        ));
+    }
+
+    function isValidEntry(data, userId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'orderId', 'machine', 'operator', 'shift',
+          'startAt', 'endAt', 'produced', 'rejected', 'downtimeMin',
+          'stopReason', 'stops', 'lunchDeductedMin', 'overtimeMin',
+          'overtimeOutsideRange', 'targetHour', 'notes', 'createdAt',
+          'serverCreatedAt', 'serverUpdatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'orderId', 'machine', 'operator', 'shift',
+          'startAt', 'endAt', 'produced', 'rejected', 'downtimeMin',
+          'stopReason', 'stops', 'lunchDeductedMin', 'overtimeMin',
+          'overtimeOutsideRange', 'targetHour', 'notes', 'createdAt',
+          'serverCreatedAt', 'serverUpdatedAt'
+        ])
+        && data.id is int && data.id >= 1
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.orderId is int && data.orderId >= 0
+        && isReqString(data, 'machine', 0, 120)
+        && isReqString(data, 'operator', 0, 120)
+        && isReqString(data, 'shift', 0, 40)
+        && isReqString(data, 'startAt', 0, 40)
+        && isReqString(data, 'endAt', 0, 40)
+        && isReqNumber(data, 'produced', 0)
+        && isReqNumber(data, 'rejected', 0)
+        && isReqNumber(data, 'downtimeMin', 0)
+        && isReqString(data, 'stopReason', 0, 500)
+        && isValidStopsList(data.stops)
+        && isReqNumber(data, 'lunchDeductedMin', 0)
+        && isReqNumber(data, 'overtimeMin', 0)
+        && data.overtimeOutsideRange is bool
+        && isReqNumber(data, 'targetHour', 0)
+        && isReqString(data, 'notes', 0, 2000)
+        && isReqString(data, 'createdAt', 0, 40)
+        && data.serverCreatedAt is timestamp
+        && data.serverUpdatedAt is timestamp;
+    }
+
+    function isValidHistory(data, userId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'orderId', 'action', 'fromStage', 'toStage',
+          'machine', 'operator', 'details', 'createdAt',
+          'serverCreatedAt', 'serverUpdatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'orderId', 'action', 'fromStage', 'toStage',
+          'machine', 'operator', 'details', 'createdAt',
+          'serverCreatedAt', 'serverUpdatedAt'
+        ])
+        && data.id is int && data.id >= 1
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.orderId is int && data.orderId >= 0
+        && isReqString(data, 'action', 0, 160)
+        && isReqString(data, 'fromStage', 0, 120)
+        && isReqString(data, 'toStage', 0, 120)
+        && isReqString(data, 'machine', 0, 120)
+        && isReqString(data, 'operator', 0, 120)
+        && isReqString(data, 'details', 0, 1000)
+        && isReqString(data, 'createdAt', 0, 40)
+        && data.serverCreatedAt is timestamp
+        && data.serverUpdatedAt is timestamp;
+    }
+
+    function isValidMachine(data, userId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'name', 'active', 'serverCreatedAt', 'serverUpdatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'name', 'active', 'serverCreatedAt', 'serverUpdatedAt'
+        ])
+        && data.id is int && data.id >= 1
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && isReqString(data, 'name', 1, 120)
+        && data.active is bool
+        && data.serverCreatedAt is timestamp
+        && data.serverUpdatedAt is timestamp;
+    }
+
+    function isValidStop(data, userId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'machine', 'shift', 'operator', 'startAt',
+          'durationMin', 'reason', 'notes', 'createdAt',
+          'serverCreatedAt', 'serverUpdatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'machine', 'orderId', 'shift', 'operator', 'startAt',
+          'durationMin', 'reason', 'notes', 'createdAt',
+          'serverCreatedAt', 'serverUpdatedAt'
+        ])
+        && data.id is int && data.id >= 1
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && isReqString(data, 'machine', 0, 120)
+        && isOptNullableInt(data, 'orderId')
+        && isReqString(data, 'shift', 0, 40)
+        && isReqString(data, 'operator', 0, 120)
+        && isReqString(data, 'startAt', 0, 40)
+        && isReqNumber(data, 'durationMin', 0)
+        && isReqString(data, 'reason', 0, 200)
+        && isReqString(data, 'notes', 0, 2000)
+        && isReqString(data, 'createdAt', 0, 40)
+        && data.serverCreatedAt is timestamp
+        && data.serverUpdatedAt is timestamp;
+    }
+
+    // ---- User workspace rules ----
+    match /users/{userId} {
+      allow get: if isOwnerPath(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwnerPath(userId)
+        && isValidId(userId)
+        && isValidWorkspace(incoming(), userId)
+        && incoming().serverCreatedAt == request.time
+        && incoming().serverUpdatedAt == request.time;
+      allow update: if isOwnerPath(userId)
+        && isValidId(userId)
+        && isValidWorkspace(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().serverCreatedAt == existing().serverCreatedAt
+        && incoming().serverUpdatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'workStart', 'lunchStart', 'lunchEnd', 'workEnd',
+          'weekdaysOnly', 'lastImportedAt', 'serverUpdatedAt'
+        ]);
+      allow delete: if false;
+
+      match /orders/{orderId} {
+        allow get: if isOwnerPath(userId) && isValidId(userId) && isValidId(orderId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwnerPath(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwnerPath(userId)
+          && isValidId(userId)
+          && isValidId(orderId)
+          && isValidOrder(incoming(), userId)
+          && incoming().serverCreatedAt == request.time
+          && incoming().serverUpdatedAt == request.time;
+        allow update: if isOwnerPath(userId)
+          && isValidId(userId)
+          && isValidId(orderId)
+          && isValidOrder(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().serverCreatedAt == existing().serverCreatedAt
+          && incoming().serverUpdatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'op', 'salesOrder', 'salesOrderItem', 'customerPurchaseOrder',
+            'contact', 'salesperson', 'salesOrderStatus', 'client',
+            'productCode', 'product', 'quantity', 'unit', 'issueDate',
+            'unitPrice', 'totalValue', 'priority', 'stage', 'machine',
+            'dueDate', 'status', 'notes', 'updatedAt', 'completedAt',
+            'archivedFromStage', 'serverUpdatedAt'
+          ]);
+        allow delete: if isOwnerPath(userId) && isValidId(userId) && isValidId(orderId) && existing().ownerId == request.auth.uid;
+      }
+
+      match /entries/{entryId} {
+        allow get: if isOwnerPath(userId) && isValidId(userId) && isValidId(entryId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwnerPath(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwnerPath(userId)
+          && isValidId(userId)
+          && isValidId(entryId)
+          && isValidEntry(incoming(), userId)
+          && incoming().serverCreatedAt == request.time
+          && incoming().serverUpdatedAt == request.time;
+        allow update: if isOwnerPath(userId)
+          && isValidId(userId)
+          && isValidId(entryId)
+          && isValidEntry(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().serverCreatedAt == existing().serverCreatedAt
+          && incoming().serverUpdatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'orderId', 'machine', 'operator', 'shift', 'startAt', 'endAt',
+            'produced', 'rejected', 'downtimeMin', 'stopReason', 'stops',
+            'lunchDeductedMin', 'overtimeMin', 'overtimeOutsideRange',
+            'targetHour', 'notes', 'serverUpdatedAt'
+          ]);
+        allow delete: if isOwnerPath(userId) && isValidId(userId) && isValidId(entryId) && existing().ownerId == request.auth.uid;
+      }
+
+      match /history/{historyId} {
+        allow get: if isOwnerPath(userId) && isValidId(userId) && isValidId(historyId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwnerPath(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwnerPath(userId)
+          && isValidId(userId)
+          && isValidId(historyId)
+          && isValidHistory(incoming(), userId)
+          && incoming().serverCreatedAt == request.time
+          && incoming().serverUpdatedAt == request.time;
+        allow update: if isOwnerPath(userId)
+          && isValidId(userId)
+          && isValidId(historyId)
+          && isValidHistory(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().serverCreatedAt == existing().serverCreatedAt
+          && incoming().serverUpdatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'machine', 'operator', 'details', 'serverUpdatedAt'
+          ]);
+        allow delete: if isOwnerPath(userId) && isValidId(userId) && isValidId(historyId) && existing().ownerId == request.auth.uid;
+      }
+
+      match /machines/{machineId} {
+        allow get: if isOwnerPath(userId) && isValidId(userId) && isValidId(machineId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwnerPath(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwnerPath(userId)
+          && isValidId(userId)
+          && isValidId(machineId)
+          && isValidMachine(incoming(), userId)
+          && incoming().serverCreatedAt == request.time
+          && incoming().serverUpdatedAt == request.time;
+        allow update: if isOwnerPath(userId)
+          && isValidId(userId)
+          && isValidId(machineId)
+          && isValidMachine(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().serverCreatedAt == existing().serverCreatedAt
+          && incoming().serverUpdatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'active', 'serverUpdatedAt'
+          ]);
+        allow delete: if isOwnerPath(userId) && isValidId(userId) && isValidId(machineId) && existing().ownerId == request.auth.uid;
+      }
+
+      match /machineStops/{stopId} {
+        allow get: if isOwnerPath(userId) && isValidId(userId) && isValidId(stopId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwnerPath(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwnerPath(userId)
+          && isValidId(userId)
+          && isValidId(stopId)
+          && isValidStop(incoming(), userId)
+          && incoming().serverCreatedAt == request.time
+          && incoming().serverUpdatedAt == request.time;
+        allow update: if isOwnerPath(userId)
+          && isValidId(userId)
+          && isValidId(stopId)
+          && isValidStop(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().serverCreatedAt == existing().serverCreatedAt
+          && incoming().serverUpdatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'machine', 'orderId', 'shift', 'operator', 'startAt',
+            'durationMin', 'reason', 'notes', 'serverUpdatedAt'
+          ]);
+        allow delete: if isOwnerPath(userId) && isValidId(userId) && isValidId(stopId) && existing().ownerId == request.auth.uid;
+      }
+    }
+  }
+}

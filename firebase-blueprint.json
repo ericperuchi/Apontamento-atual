@@ -1,0 +1,261 @@
+{
+  "entities": {
+    "UserWorkspace": {
+      "title": "UserWorkspace",
+      "description": "Configurações de jornada e metadados de sincronização do usuário.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workStart": { "type": "string", "minLength": 4, "maxLength": 5 },
+        "lunchStart": { "type": "string", "minLength": 4, "maxLength": 5 },
+        "lunchEnd": { "type": "string", "minLength": 4, "maxLength": 5 },
+        "workEnd": { "type": "string", "minLength": 4, "maxLength": 5 },
+        "weekdaysOnly": { "type": "boolean" },
+        "lastImportedAt": { "type": "string", "maxLength": 40 },
+        "serverCreatedAt": { "type": "string", "format": "date-time" },
+        "serverUpdatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "workStart",
+        "lunchStart",
+        "lunchEnd",
+        "workEnd",
+        "weekdaysOnly",
+        "lastImportedAt",
+        "serverCreatedAt",
+        "serverUpdatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Ordem de produção (OP) e dados importados do pedido de venda.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "op": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "salesOrder": { "type": "string", "maxLength": 120 },
+        "salesOrderItem": { "type": "string", "maxLength": 60 },
+        "customerPurchaseOrder": { "type": "string", "maxLength": 120 },
+        "contact": { "type": "string", "maxLength": 200 },
+        "salesperson": { "type": "string", "maxLength": 200 },
+        "salesOrderStatus": { "type": "string", "maxLength": 120 },
+        "client": { "type": "string", "maxLength": 300 },
+        "productCode": { "type": "string", "maxLength": 120 },
+        "product": { "type": "string", "maxLength": 500 },
+        "quantity": { "type": "number" },
+        "unit": { "type": "string", "maxLength": 40 },
+        "issueDate": { "type": "string", "maxLength": 20 },
+        "unitPrice": { "type": "number" },
+        "totalValue": { "type": "number" },
+        "priority": { "type": "string", "enum": ["Normal", "Alta", "Urgente"] },
+        "stage": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "machine": { "type": "string", "maxLength": 120 },
+        "dueDate": { "type": "string", "maxLength": 20 },
+        "status": { "type": "string", "enum": ["Em andamento", "Finalizada"] },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 },
+        "completedAt": { "type": "string", "maxLength": 40 },
+        "archivedFromStage": { "type": "string", "maxLength": 120 },
+        "serverCreatedAt": { "type": "string", "format": "date-time" },
+        "serverUpdatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "op",
+        "salesOrder",
+        "salesOrderItem",
+        "customerPurchaseOrder",
+        "contact",
+        "salesperson",
+        "salesOrderStatus",
+        "client",
+        "productCode",
+        "product",
+        "quantity",
+        "unit",
+        "issueDate",
+        "priority",
+        "stage",
+        "machine",
+        "dueDate",
+        "status",
+        "notes",
+        "createdAt",
+        "updatedAt",
+        "completedAt",
+        "archivedFromStage",
+        "serverCreatedAt",
+        "serverUpdatedAt"
+      ]
+    },
+    "ProductionEntry": {
+      "title": "ProductionEntry",
+      "description": "Registro de apontamento de produção vinculado a uma OP.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderId": { "type": "integer" },
+        "machine": { "type": "string", "maxLength": 120 },
+        "operator": { "type": "string", "maxLength": 120 },
+        "shift": { "type": "string", "maxLength": 40 },
+        "startAt": { "type": "string", "maxLength": 40 },
+        "endAt": { "type": "string", "maxLength": 40 },
+        "produced": { "type": "number" },
+        "rejected": { "type": "number" },
+        "downtimeMin": { "type": "number" },
+        "stopReason": { "type": "string", "maxLength": 500 },
+        "stops": { "type": "array" },
+        "lunchDeductedMin": { "type": "number" },
+        "overtimeMin": { "type": "number" },
+        "overtimeOutsideRange": { "type": "boolean" },
+        "targetHour": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "serverCreatedAt": { "type": "string", "format": "date-time" },
+        "serverUpdatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "orderId",
+        "machine",
+        "operator",
+        "shift",
+        "startAt",
+        "endAt",
+        "produced",
+        "rejected",
+        "downtimeMin",
+        "stopReason",
+        "stops",
+        "lunchDeductedMin",
+        "overtimeMin",
+        "overtimeOutsideRange",
+        "targetHour",
+        "notes",
+        "createdAt",
+        "serverCreatedAt",
+        "serverUpdatedAt"
+      ]
+    },
+    "HistoryEntry": {
+      "title": "HistoryEntry",
+      "description": "Registro de histórico de movimentações e atualizações de uma OP.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderId": { "type": "integer" },
+        "action": { "type": "string", "maxLength": 160 },
+        "fromStage": { "type": "string", "maxLength": 120 },
+        "toStage": { "type": "string", "maxLength": 120 },
+        "machine": { "type": "string", "maxLength": 120 },
+        "operator": { "type": "string", "maxLength": 120 },
+        "details": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "serverCreatedAt": { "type": "string", "format": "date-time" },
+        "serverUpdatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "orderId",
+        "action",
+        "fromStage",
+        "toStage",
+        "machine",
+        "operator",
+        "details",
+        "createdAt",
+        "serverCreatedAt",
+        "serverUpdatedAt"
+      ]
+    },
+    "MachineRecord": {
+      "title": "MachineRecord",
+      "description": "Cadastro de máquinas da fábrica.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "active": { "type": "boolean" },
+        "serverCreatedAt": { "type": "string", "format": "date-time" },
+        "serverUpdatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "name",
+        "active",
+        "serverCreatedAt",
+        "serverUpdatedAt"
+      ]
+    },
+    "MachineStop": {
+      "title": "MachineStop",
+      "description": "Registro avulso de parada de máquina.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "machine": { "type": "string", "maxLength": 120 },
+        "orderId": { "type": "integer" },
+        "shift": { "type": "string", "maxLength": 40 },
+        "operator": { "type": "string", "maxLength": 120 },
+        "startAt": { "type": "string", "maxLength": 40 },
+        "durationMin": { "type": "number" },
+        "reason": { "type": "string", "maxLength": 200 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "serverCreatedAt": { "type": "string", "format": "date-time" },
+        "serverUpdatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "machine",
+        "shift",
+        "operator",
+        "startAt",
+        "durationMin",
+        "reason",
+        "notes",
+        "createdAt",
+        "serverCreatedAt",
+        "serverUpdatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserWorkspace" },
+      "description": "Configurações de jornada e metadados de sincronização exclusivos do usuário."
+    },
+    "/users/{userId}/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Ordens de produção (OPs) pertencentes ao usuário."
+    },
+    "/users/{userId}/entries/{entryId}": {
+      "schema": { "$ref": "#/entities/ProductionEntry" },
+      "description": "Apontamentos de produção pertencentes ao usuário."
+    },
+    "/users/{userId}/history/{historyId}": {
+      "schema": { "$ref": "#/entities/HistoryEntry" },
+      "description": "Histórico de movimentações das OPs pertencente ao usuário."
+    },
+    "/users/{userId}/machines/{machineId}": {
+      "schema": { "$ref": "#/entities/MachineRecord" },
+      "description": "Cadastro de máquinas pertencente ao usuário."
+    },
+    "/users/{userId}/machineStops/{stopId}": {
+      "schema": { "$ref": "#/entities/MachineStop" },
+      "description": "Registros de paradas de máquina pertencentes ao usuário."
+    }
+  }
+}
